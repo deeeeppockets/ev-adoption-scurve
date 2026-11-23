@@ -1,0 +1,50 @@
+country,n_forecasts,logistic_win_rate,median_err_logistic,median_err_naive
+Australia,7,0.429,1.492,2.577
+Austria,5,0.2,16.724,15.767
+Belgium,8,0.125,12.847,4.983
+Brazil,8,0.75,0.499,0.96
+Bulgaria,2,0.0,8.361,1.063
+Canada,7,0.143,6.567,2.363
+Chile,7,0.429,0.414,0.353
+China,8,0.375,4.971,8.617
+Colombia,7,0.571,2.73,0.93
+Costa Rica,3,0.333,9.833,5.167
+Czechia,3,0.0,6.101,0.45
+Denmark,7,0.571,26.859,16.0
+Estonia,3,0.0,8.023,5.247
+Finland,7,0.429,12.911,16.833
+France,8,0.25,6.983,8.283
+Germany,8,0.5,10.159,16.635
+Greece,5,0.2,6.478,6.35
+Hungary,3,0.0,4.426,1.9
+Iceland,6,0.667,28.122,27.417
+India,8,0.375,0.875,0.585
+Indonesia,3,0.0,6.676,6.508
+Ireland,3,0.333,11.29,10.333
+Israel,7,0.143,11.328,4.7
+Italy,8,0.5,4.057,3.333
+Japan,8,0.875,0.821,1.253
+Latvia,3,0.0,23.688,3.133
+Lithuania,2,0.0,40.09,0.408
+Malaysia,6,0.5,1.806,3.345
+Mexico,7,0.143,0.799,0.493
+Netherlands,8,0.5,9.267,8.467
+New Zealand,8,0.25,10.054,3.378
+Norway,8,0.375,21.309,7.0
+Poland,8,0.375,2.46,1.867
+Portugal,8,0.5,4.67,7.233
+Romania,3,0.667,9.708,5.117
+Russia,5,0.2,0.921,0.354
+Singapore,2,0.0,17.093,10.6
+Slovakia,3,0.333,5.4,2.367
+Slovenia,2,0.5,3.949,2.875
+South Africa,5,0.6,0.205,0.118
+South Korea,8,0.25,7.325,3.785
+Spain,8,0.5,3.387,3.865
+Sweden,8,0.375,16.529,24.483
+Switzerland,7,0.286,11.174,11.0
+Thailand,8,0.5,5.57,1.032
+Turkey,6,0.833,1.195,3.935
+United Arab Emirates,6,0.5,4.533,3.408
+United Kingdom,8,0.0,12.287,5.967
+United States,8,0.375,1.321,1.68
