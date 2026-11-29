@@ -1,0 +1,23 @@
+Symbolic checks for the logistic ODE  dP/dt = f(P) = r P (1 - P/K)
+
+1. Separation of variables (Ch 3)
+   partial fractions: 1 / (P (1 - P/K)) = 1/(K - P) + 1/P
+   integrate both sides: ln P - ln(K - P) = r t + C  =>  P/(K - P) = A e^(r t)
+   solve for P and write A = e^(-r t0):  P(t) = K / (1 + e^(-r (t - t0)))
+   check: P'(t) - f(P(t)) simplifies to 0
+   (dividing by P(1 - P/K) loses the constant solutions P = 0 and P = K; see 2.)
+
+2. Equilibria and stability (Ch 7, one-dimensional case)
+   f(P) = 0  =>  P = [0, K]
+   f'(P) = r*(K - 2*P)/K
+   f'(0) = r  ->  unstable (nearby solutions move away)
+   f'(K) = -r  ->  stable (nearby solutions move towards it)
+   near P = K: write u = P - K, then u' ~ -r u, so u = u0 e^(-r t):
+   the gap to the ceiling closes exponentially at rate r.
+   near P = 0: P' ~ r P, so P ~ P0 e^(r t): early adoption is pure exponential growth,
+   which is why K cannot be estimated from early data (see the README).
+
+3. Inflection
+   P(t0) = K/2
+   P''(t0) = 0
+   P'' = f'(P) P' is zero where f'(P) = 0, i.e. at P = [K/2]

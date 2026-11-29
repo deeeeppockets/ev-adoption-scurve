@@ -24,19 +24,73 @@ The symbols are:
 | File | Source | Coverage |
 |------|--------|----------|
 | `data/raw/electric-car-sales-share.csv` | [Our World in Data: Share of new cars sold that are electric](https://ourworldindata.org/grapher/electric-car-sales-share), based on the IEA Global EV Outlook | 64 countries and regions, 2010–2025 |
+| `data/raw/ne_50m_admin_0_countries.geojson` | [Natural Earth](https://www.naturalearthdata.com/) 1:50m country borders (public domain) | Used only for the world map |
 
-"Electric" means battery-electric plus plug-in hybrid cars. The committed CSV is a frozen copy, retrieved on 2026-11-03.
+"Electric" means battery-electric plus plug-in hybrid cars. The committed files are frozen copies; the EV data was retrieved on 2026-11-03.
+
+The analyses use the 49 countries with at least 10 years of data running to 2025 (aggregates such as World and EU are excluded).
 
 To re-download the data, run `python src/fetch_data.py`.
 
 ## Analyses
 
-1. **Hindsight fit (the control).** Fit the logistic model and an exponential model to each country's full 2010–2025 series and compare them using RMSE and AIC. Then refit the logistic model on expanding data windows (ending 2015, 2016, … 2025) and track how the estimated ceiling $K$ converges. This checks that the model and the fitting code work when the whole curve is visible.
-2. **Forecast test.** Fit the logistic model on data up to a cutoff year only, forecast the share a few years ahead, and compare with what actually happened. Benchmark against a naive forecast that extends the trend of the last three years in a straight line. Group every forecast by the market's adoption stage when it was made (years before or after its inflection year $t_0$), to test whether forecasting ability depends on stage.
+### 1. Hindsight fit (the control) - `src/analysis_fit.py`
+
+- **1a. Model comparison.** Fit the logistic model and an exponential model $P(t) = a\,e^{b(t-2010)}$ to each country's full 2010–2025 series by least squares (`scipy.optimize.curve_fit`). Compare with RMSE and AIC $= n\ln(\text{RSS}/n) + 2k$. A difference $\Delta\text{AIC} = \text{AIC}_\text{exp} - \text{AIC}_\text{log} > 2$ counts as clear support for the logistic.
+- **1b. Ceiling convergence.** Refit the logistic model on expanding windows (data up to 2015, 2016, … 2025) for every market whose full-data fit places $t_0$ before 2025. Plot each window's $K$ estimate divided by the final $K$ against how far that window ends before or after $t_0$.
+
+Fitting bounds: $K$ between the highest share observed so far and 100 %; $r \in [0.01, 3]$; $t_0 \in [2000, 2060]$.
+
+### 2. Forecast test - `src/analysis_forecast.py`
+
+- For every country and cutoff year $c$ = 2015 … 2022, fit the logistic model on data up to $c$ only and forecast the share in year $c+3$.
+- Benchmark: a naive forecast that extends the straight line through the last three observed years.
+- Score both by absolute error in percentage points, and record which was closer.
+- Group the 294 forecasts by the market's stage at the cutoff, $c - t_0$, using $t_0$ from the full-data fit in analysis 1. This label is used only to group results, never to make the forecasts.
+- Robustness check: repeat for 1- and 2-year horizons (`results/forecast_by_horizon.csv`).
+
+`src/make_map.py` maps each country's share of forecasts in which the S-curve beat the naive trend.
+
+### 3. The ODE behind the curve - `src/analysis_theory.py`
+
+This analysis connects the model to the course: solving the ODE (Chapter 3: separable equations, slope fields) and analysing its equilibria (Chapter 7: critical points and their stability, here in one dimension).
+
+**3a. Deriving the S-curve by separation of variables.** Separate the variables and use partial fractions:
+
+$$\frac{dP}{P\left(1 - P/K\right)} = r\,dt, \qquad \frac{1}{P\left(1 - P/K\right)} = \frac{1}{P} + \frac{1}{K - P}$$
+
+Integrate both sides (for $0 < P < K$), then exponentiate:
+
+$$\ln P - \ln(K - P) = rt + C \quad\Rightarrow\quad \frac{P}{K - P} = A\,e^{rt}, \quad A = e^{C}$$
+
+Solve for $P$ and write $A = e^{-r t_0}$:
+
+$$P = \frac{K A e^{rt}}{1 + A e^{rt}} = \frac{K}{1 + e^{-r(t - t_0)}}$$
+
+Dividing by $P(1 - P/K)$ assumed $P \neq 0$ and $P \neq K$. Those are the two constant solutions $P(t) = 0$ and $P(t) = K$, which the division loses.
+
+**3b. Equilibria and stability.** Write the ODE as $P' = f(P)$ with $f(P) = rP(1 - P/K)$, so $f'(P) = r(1 - 2P/K)$.
+
+| Equilibrium | $f'$ there | Type | Near it |
+|---|---|---|---|
+| $P = 0$ | $f'(0) = r > 0$ | unstable | $P' \approx rP$, so $P \approx P_0 e^{rt}$: pure exponential growth |
+| $P = K$ | $f'(K) = -r < 0$ | stable | with $u = P - K$: $u' \approx -ru$, so $u = u_0 e^{-rt}$: the gap to the ceiling closes at rate $r$ |
+
+- Phase line: $P' > 0$ for $0 < P < K$ and $P' < 0$ for $P > K$, so every solution starting above 0 ends at $K$.
+- Inflection: along a solution $P'' = f'(P)\,P'$, which is zero where $f'(P) = 0$, i.e. at $P = K/2$ (time $t_0$).
+- Near the unstable equilibrium the linearized ODE $P' \approx rP$ does not contain $K$ at all. This is the identifiability problem of the findings below, seen from the ODE.
+
+All of these steps are checked symbolically with `sympy` (`results/ode_checks.txt`).
+
+**3c. Testing the ODE on the data (Figure 5).**
+
+- (a) The slope field of Norway's fitted ODE, with the fitted solution, three other solutions and the data. Every solution, including one starting above the ceiling, approaches $P = K$.
+- (b) For the 22 markets past their inflection whose ceiling is not stuck at its lower bound, the yearly change $P_{t+1} - P_t$ (an estimate of $dP/dt$ mid-year) against the mid-year share. Rescaled as $x = P/K$ and $y = (dP/dt)/(rK)$, the logistic ODE predicts that every market lies on the same parabola $y = x(1 - x)$. Median growth per band of $x$ is saved in `results/phase_bins.csv`.
+- The rescaling uses each market's fitted $K$ and $r$, so this checks the *shape* the ODE predicts, not an independent estimate.
 
 ## Main findings
 
-*To be added after the analyses are complete.*
+*To be written up with the website. Raw results are in `results/`.*
 
 ## Limitations
 
@@ -53,10 +107,18 @@ The logistic model is a simplification. Its weaknesses are part of what this pro
 ## Repository structure
 
 ```
-data/raw/      source data (frozen copy)
-src/           Python scripts
-figures/       exported figures (PDF)
-docs/          website source (GitHub Pages)
+data/raw/                 source data (frozen copies)
+src/fetch_data.py         downloads the data
+src/models.py             logistic, exponential and naive models; fitting helpers; AIC
+src/style.py              shared figure style
+src/analysis_fit.py       analysis 1 -> fig1, fig2, results/fit_parameters.csv, results/k_convergence.csv
+src/analysis_forecast.py  analysis 2 -> fig3, results/forecast_*.csv, results/country_win_rate.csv
+src/make_map.py           world map -> fig4
+src/analysis_theory.py    analysis 3 -> fig5, results/ode_checks.txt, results/phase_bins.csv
+src/run_all.py            runs all four scripts in order
+results/                  analysis outputs (CSV)
+figures/                  exported figures (PDF)
+docs/                     website source (GitHub Pages)
 ```
 
 ## Reproduce
@@ -64,4 +126,5 @@ docs/          website source (GitHub Pages)
 ```bash
 pip install -r requirements.txt
 python src/fetch_data.py   # optional: refresh the data
+python src/run_all.py      # analyses, results/ and figures/
 ```
