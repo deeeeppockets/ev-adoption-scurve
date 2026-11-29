@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EV Adoption S-Curves</title>
+<meta name="description" content="Can a logistic S-curve forecast electric-car adoption, or does it only describe it after the fact? A study of 49 countries, 2010–2025.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+<style>
+  :root {
+    --bg: #fcfcfb;
+    --ink: #0b0b0b;
+    --ink-2: #52514e;
+    --ink-3: #8a8984;
+    --rule: #e4e3df;
+    --panel: #f3f2ef;
+    --blue: #2a78d6;
+    --blue-soft: #e8f1fc;
+    --orange: #eb6834;
+    --measure: 44rem;
+    --wide: 64rem;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 17px/1.65 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .wrap { max-width: var(--measure); margin: 0 auto; padding: 0 16px; }
+  .wide { max-width: var(--wide); margin: 0 auto; padding: 0 16px; }
+  header { padding: 4.5rem 0 2.5rem; border-bottom: 1px solid var(--rule); }
+  .kicker { font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; margin: 0 0 1rem; }
+  h1, h2, h3 { font-family: "Source Serif 4", Georgia, serif; line-height: 1.2; }
+  h1 { font-size: clamp(2rem, 5vw, 3rem); margin: 0 0 1rem; letter-spacing: -.01em; }
+  .lede { font-size: 1.2rem; color: var(--ink-2); margin: 0; }
+  .meta { margin-top: 1.5rem; font-size: .9rem; color: var(--ink-3); }
+  .meta a { color: var(--ink-2); }
+  h2 { font-size: 1.75rem; margin: 3.5rem 0 .75rem; }
+  h2 .num { color: var(--blue); margin-right: .4rem; }
+  h3 { font-size: 1.2rem; margin: 2rem 0 .5rem; }
+  p { margin: 0 0 1rem; }
+  a { color: var(--blue); }
+  strong { font-weight: 600; }
+  .answer {
+    margin: 2.5rem 0 0; padding: 1.5rem 1.5rem 1.25rem;
+    background: var(--blue-soft); border-left: 4px solid var(--blue); border-radius: 4px;
+  }
+  .answer p:last-child { margin-bottom: 0; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 2rem 0 0; }
+  .stat { border-top: 2px solid var(--ink); padding-top: .6rem; }
+  .stat .v { font: 700 2rem/1.1 "Source Serif 4", Georgia, serif; }
+  .stat .l { font-size: .85rem; color: var(--ink-2); margin-top: .35rem; line-height: 1.45; }
+  figure { margin: 2rem 0 2.5rem; }
+  figure img { width: 100%; height: auto; display: block; border: 1px solid var(--rule); border-radius: 4px; background: #fff; }
+  figcaption { font-size: .88rem; color: var(--ink-2); margin-top: .6rem; line-height: 1.5; }
+  figcaption b { color: var(--ink); }
+  .math-box { background: var(--panel); border-radius: 4px; padding: 1rem 1.25rem; margin: 1.25rem 0; overflow-x: auto; }
+  ul { padding-left: 1.2rem; margin: 0 0 1rem; }
+  li { margin-bottom: .4rem; }
+  table { border-collapse: collapse; width: 100%; font-size: .92rem; margin: 1rem 0 1.5rem; }
+  th, td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font-weight: 600; color: var(--ink-2); font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .table-scroll { overflow-x: auto; }
+  .swatch { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; vertical-align: baseline; margin-right: .25rem; }
+  code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .86em; background: var(--panel); padding: .1em .35em; border-radius: 3px; }
+  pre { background: var(--panel); padding: 1rem; border-radius: 4px; overflow-x: auto; font-size: .85rem; line-height: 1.5; }
+  pre code { background: none; padding: 0; }
+  footer { margin-top: 4rem; padding: 2rem 0 3rem; border-top: 1px solid var(--rule); font-size: .85rem; color: var(--ink-3); }
+  @media (max-width: 640px) {
+    body { font-size: 16px; }
+    header { padding-top: 3rem; }
+    .stats { grid-template-columns: 1fr; }
+    h2 { font-size: 1.5rem; margin-top: 2.75rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <p class="kicker">Advanced Mathematics for Business &amp; Technology · VUB · 2026</p>
+    <h1>Can an S-curve forecast the electric-car takeover?</h1>
+    <p class="lede">Electric-car adoption is often described as an S-curve: slow start, rapid take-off, then saturation. This project tests whether that curve can <em>predict</em> where a market is heading, or only describe where it has been.</p>
+    <p class="meta">Joseph Yazbeck · Data: IEA Global EV Outlook via Our World in Data · <a href="https://github.com/deeeeppockets/ev-adoption-scurve">Code and data on GitHub</a></p>
+
+    <div class="answer">
+      <p><strong>Answer:</strong> the S-curve describes EV adoption well in hindsight, but as a forecaster it loses to a simple straight line, and it does worst in the years just before a market's growth peaks, which is exactly when a forecast would be most useful.</p>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="v">32 / 37</div><div class="l">markets past their inflection where the S-curve clearly beats an exponential fit in hindsight</div></div>
+      <div class="stat"><div class="v">2%</div><div class="l">of saturation estimates made <em>before</em> the inflection land within ±20% of the final value (62% after)</div></div>
+      <div class="stat"><div class="v">38%</div><div class="l">of 294 three-year forecasts where the S-curve beat a naive straight-line trend</div></div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="wrap">
+  <h2><span class="num">1</span>The model</h2>
+  <p>The logistic model assumes adoption grows in proportion to how many people have already adopted (word of mouth, more charging stations, more models) and to how much of the market is still left. That gives the logistic differential equation and its solution:</p>
+  <div class="math-box">
+    \[ \frac{dP}{dt} = rP\left(1-\frac{P}{K}\right) \qquad\Longrightarrow\qquad P(t)=\frac{K}{1+e^{-r(t-t_0)}} \]
+  </div>
+  <ul>
+    <li>\(P\): EV share of new car sales (%)</li>
+    <li>\(K\): the saturation ceiling, the share the market eventually levels off at</li>
+    <li>\(r\): the growth rate</li>
+    <li>\(t_0\): the inflection year. Here \(P = K/2\), growth is fastest, and \(P''=0\): the curve switches from bending upward to bending downward.</li>
+  </ul>
+  <p>If you knew \(K\), \(r\) and \(t_0\) for a country, you could forecast its EV share for any year. The question is whether you can estimate them reliably from the data available at the time.</p>
+
+  <h3>Where the formula comes from</h3>
+  <p>The logistic equation is separable. Move everything with \(P\) to the left, split it with partial fractions, and integrate (for \(0 &lt; P &lt; K\)):</p>
+  <div class="math-box">
+    \[ \frac{dP}{P(1-P/K)} = r\,dt, \qquad \frac{1}{P(1-P/K)} = \frac{1}{P}+\frac{1}{K-P} \]
+    \[ \ln P-\ln(K-P) = rt + C \;\;\Longrightarrow\;\; \frac{P}{K-P}=A\,e^{rt} \]
+    \[ \Longrightarrow\;\; P(t)=\frac{K}{1+e^{-r(t-t_0)}}, \qquad \text{writing } A=e^{-rt_0} \]
+  </div>
+  <p>Dividing by \(P(1-P/K)\) assumed \(P\neq 0\) and \(P\neq K\). Those two constant solutions, \(P(t)=0\) and \(P(t)=K\), are the equilibria of the model.</p>
+
+  <h3>Why it levels off: equilibria and stability</h3>
+  <p>Write the equation as \(P' = f(P)\) with \(f(P) = rP(1-P/K)\). The equilibria are where \(f(P)=0\), and the sign of \(f'(P) = r(1-2P/K)\) there decides whether nearby solutions move towards them or away.</p>
+  <ul>
+    <li><strong>\(P=0\) is unstable:</strong> \(f'(0)=r&gt;0\). Near zero the equation is \(P'\approx rP\), so early adoption grows exponentially. That linearized equation does not contain \(K\) at all, which is the root of the forecasting problem in section 5.</li>
+    <li><strong>\(P=K\) is stable:</strong> \(f'(K)=-r&lt;0\). With \(u=P-K\), \(u'\approx -ru\), so \(u=u_0e^{-rt}\): the gap to the ceiling closes exponentially at rate \(r\).</li>
+    <li><strong>The inflection</strong> is where \(P''=f'(P)\,P'=0\), i.e. at \(P=K/2\), the top of the parabola \(f(P)\).</li>
+  </ul>
+  <p>The figure below shows both ideas on the data. On the left, the slope field of Norway's fitted equation: every solution, including one that starts above the ceiling, ends at \(P=K\). On the right, a direct test of the equation itself. If the logistic model is right, a market's yearly growth plotted against its share, rescaled by its own \(K\) and \(r\), should fall on the single parabola \(y=x(1-x)\).</p>
+</section>
+<figure class="wide">
+  <img src="img/fig5_ode.png" alt="Left: slope field for Norway's fitted logistic equation, with the fitted S-curve passing through the data and other solution curves converging to the stable ceiling near 99%. Right: yearly growth against share relative to the ceiling for 22 markets, scattered around a parabola peaking at half the ceiling, with an unstable point at zero and a stable point at the ceiling.">
+  <figcaption><b>Figure 5.</b> (a) Slope field of \(dP/dt = 0.49\,P\,(1-P/99)\), Norway's fitted equation, with the fitted solution (<span class="swatch" style="background:var(--blue)"></span>thick), three other solutions (thin) and the data. (b) Yearly change in share against mid-year share for the 22 markets past their inflection whose ceiling is not stuck at its lower bound, rescaled as \(x=P/K\) and \(y=(dP/dt)/(rK)\). Arrows on the axis are the phase line: growth pushes every market from the unstable point \(x=0\) to the stable point \(x=1\).</figcaption>
+</figure>
+<section class="wrap">
+  <p>On average the data follows the equation closely: in every band of \(x\), the median yearly growth lies within 0.07 of the parabola, rising to a peak around \(P=K/2\) and falling to zero at the ceiling. Individual years scatter widely (\(R^2=0.52\) over 286 yearly changes) because subsidies and rule changes push growth up or down in ways the model does not contain. Because the rescaling uses each market's fitted \(K\) and \(r\), this tests the <em>shape</em> the equation predicts, not the parameters.</p>
+
+  <h2><span class="num">2</span>The data</h2>
+  <p>The share of new cars sold that are electric (battery-electric plus plug-in hybrid), per country per year, 2010–2025, from the <a href="https://ourworldindata.org/grapher/electric-car-sales-share">IEA Global EV Outlook as published by Our World in Data</a>. I use the <strong>49 countries</strong> with at least 10 years of data running to 2025; aggregates such as "World" and "EU" are excluded. They range from Norway, where 97% of new cars sold in 2025 were electric, to India at 4%.</p>
+</section>
+
+<section class="wrap">
+  <h2><span class="num">3</span>In hindsight, the S-curve fits</h2>
+  <p>First a control: does the model work when it can see the whole 2010–2025 history? I fit both the logistic curve and a plain exponential curve to each country by least squares, and compare them with the Akaike Information Criterion (AIC), which rewards fit but penalises the logistic for its extra parameter.</p>
+  <p>The logistic wins clearly (\(\Delta\text{AIC} > 2\)) in <strong>33 of 49</strong> countries. The split is telling: it wins in <strong>32 of the 37</strong> markets that have passed their inflection, but in only <strong>1 of the 12</strong> that have not. Before the bend, an S-curve and an exponential look the same.</p>
+</section>
+<figure class="wide">
+  <img src="img/fig1_fits.png" alt="Nine small charts of EV sales share from 2010 to 2025 with logistic and exponential fits. In Norway, Sweden, France and Germany the logistic curve follows the flattening data while the exponential overshoots; in India both curves overlap.">
+  <figcaption><b>Figure 1.</b> Observed EV share (dots) with the logistic fit (<span class="swatch" style="background:var(--blue)"></span>blue) and exponential fit (<span class="swatch" style="background:var(--orange)"></span>orange, dashed). The dotted line marks the fitted inflection year \(t_0\). Each panel has its own y-scale.</figcaption>
+</figure>
+<section class="wrap">
+  <p>The fits also show the first warning sign. Germany and France flatten at 26–31%, far below 100%. Their curves bent after subsidy changes, not because the market was saturated. The model cannot tell those two causes apart.</p>
+
+  <h3>The ceiling is unknowable until the bend</h3>
+  <p>Next I refit the model with data ending in 2015, then 2016, and so on to 2025, and track the estimated ceiling \(K\) each time. Figure 2 lines all markets up by how far each data window ends before or after that market's inflection year.</p>
+</section>
+<figure class="wide">
+  <img src="img/fig2_k_convergence.png" alt="Line chart of estimated ceiling K divided by final K against years relative to the inflection year. Left of zero the lines swing between about 0.02 and 9 times the final value; right of zero they collapse onto 1.">
+  <figcaption><b>Figure 2.</b> Each line is one market: its \(K\) estimate divided by the final estimate, as more years of data are added. The shaded band is ±20%. Before the inflection (left of 0) the middle 90% of estimates range from 1/50th to about 9× the final value; after it they settle.</figcaption>
+</figure>
+<section class="wrap">
+  <p>Before the inflection, the median estimate of \(K\) is off by <strong>94%</strong>, and only <strong>2%</strong> of 197 estimates fall within ±20% of the final value. After the inflection the median error falls to <strong>10%</strong> and <strong>62%</strong> of 136 estimates are within ±20%. China's estimated ceiling jumped from 3% of its final value (data to 2016) to 171% (data to 2018), fell back to 11%, and rose to 171% again before settling once its inflection had passed.</p>
+</section>
+
+<section class="wrap">
+  <h2><span class="num">4</span>As a forecaster, it loses to a straight line</h2>
+  <p>The real test is what a forecaster could have done at the time. For every country and every cutoff year from 2015 to 2022, I fit the S-curve using only data up to that year and forecast the share three years later. As a benchmark I use the simplest possible forecast: extend the straight line through the last three years.</p>
+  <p>Across 294 forecasts, the S-curve was closer only <strong>38%</strong> of the time. Grouping the forecasts by each market's stage when the forecast was made shows where it goes wrong.</p>
+</section>
+<figure class="wide">
+  <img src="img/fig3_forecast_by_stage.png" alt="Dot chart of median three-year forecast error by adoption stage for the S-curve and the naive trend. The S-curve's error peaks at 14.5 percentage points in the 0 to 2 years before inflection, against 6.7 for the naive trend.">
+  <figcaption><b>Figure 3.</b> Absolute error of three-year-ahead forecasts in percentage points (dot = median, line = middle 50% of forecasts), for the S-curve (<span class="swatch" style="background:var(--blue)"></span>) and the naive trend (<span class="swatch" style="background:var(--orange)"></span>). The win rate above each group is the share of forecasts in which the S-curve was closer.</figcaption>
+</figure>
+<section class="wrap">
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Stage when forecast was made</th><th class="n">Forecasts</th><th class="n">Median error, S-curve</th><th class="n">Median error, naive</th><th class="n">S-curve wins</th></tr></thead>
+    <tbody>
+      <tr><td>Never passed \(t_0\) (by 2025)</td><td class="n">72</td><td class="n">1.4 pp</td><td class="n">1.3 pp</td><td class="n">44%</td></tr>
+      <tr><td>4+ years before \(t_0\)</td><td class="n">66</td><td class="n">1.6 pp</td><td class="n">1.4 pp</td><td class="n">42%</td></tr>
+      <tr><td>2–4 years before \(t_0\)</td><td class="n">58</td><td class="n">9.4 pp</td><td class="n">8.3 pp</td><td class="n">28%</td></tr>
+      <tr><td>0–2 years before \(t_0\)</td><td class="n">61</td><td class="n">14.5 pp</td><td class="n">6.7 pp</td><td class="n">30%</td></tr>
+      <tr><td>After \(t_0\)</td><td class="n">37</td><td class="n">9.9 pp</td><td class="n">9.3 pp</td><td class="n">46%</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Far from the inflection both methods are accurate because little is happening. In the run-up to the inflection, when growth is accelerating, the S-curve is worst: it reads the take-off as a sign of an early, high ceiling and overshoots. After the inflection it is roughly a coin flip. The same pattern holds for one- and two-year forecasts.</p>
+</section>
+<figure class="wide">
+  <img src="img/fig4_win_rate_map.png" alt="World map coloured by the share of forecasts in which the S-curve beat the naive trend. Most countries are red, meaning the straight line usually won; Turkey, Brazil, Japan, Denmark and Iceland are blue.">
+  <figcaption><b>Figure 4.</b> Share of each country's three-year forecasts in which the S-curve beat the naive trend. Blue: S-curve usually better; red: straight line usually better; light grey: exactly 50%. Hatched countries have fewer than 5 forecasts. The S-curve won the majority in only 8 of 49 countries.</figcaption>
+</figure>
+
+<section class="wrap">
+  <h2><span class="num">5</span>Why it fails: the mathematics</h2>
+  <p>Well before the inflection, \(t \ll t_0\), so \(e^{-r(t-t_0)}\) is large and the 1 in the denominator is negligible:</p>
+  <div class="math-box">
+    \[ P(t)=\frac{K}{1+e^{-r(t-t_0)}} \;\approx\; K\,e^{r(t-t_0)} \;=\; \underbrace{\left(K e^{-r t_0}\right)}_{\text{one number}}\, e^{rt} \]
+  </div>
+  <p>The early part of an S-curve <em>is</em> an exponential. The data can determine the growth rate \(r\) and the single combination \(K e^{-rt_0}\), but not \(K\) and \(t_0\) separately: a market heading for a 90% ceiling reached late produces the same early data as one heading for 20% reached early. In the language of estimation, \(K\) is <strong>not identifiable</strong> from pre-inflection data.</p>
+  <p>Information about \(K\) only appears when the curve starts to bend, and the bend is centred on \(P=K/2\), where \(P''=0\). Before that point, forecasting with an S-curve means extrapolating a parameter the data does not contain, which is exactly what Figures 2 and 3 show.</p>
+
+  <h2><span class="num">6</span>What this means</h2>
+  <p>The S-curve is a good <strong>description</strong> of how technologies spread, and once a market has clearly bent (Norway, Sweden, China) it gives a stable estimate of where that market will level off. It is not a <strong>forecasting</strong> tool for a market that is still accelerating. For markets at that stage, including most of the world in 2025 (the United States at 10%, India at 4%, the UAE at 9%), an S-curve fitted today cannot say whether the ceiling is 20% or 90%. A straight-line extrapolation is a more honest short-term forecast, and a ceiling has to come from outside the data: policy targets, prices, infrastructure.</p>
+
+  <h2><span class="num">7</span>Limitations</h2>
+  <ul>
+    <li><strong>Fixed ceiling.</strong> The model assumes \(K\) is constant; in reality policy, prices and infrastructure move it. In 15 of the 37 "past inflection" markets the fitted ceiling equals the highest share observed so far, which suggests a policy plateau rather than true saturation.</li>
+    <li><strong>Hindsight stage labels.</strong> Forecasts are grouped using \(t_0\) from the full 2010–2025 data. This is used only to organise results, but it means the stage labels themselves would not have been known at the time.</li>
+    <li><strong>Small samples.</strong> At most 16 yearly points per country to estimate three parameters, and only 37 three-year forecasts fall after the inflection.</li>
+    <li><strong>Measurement.</strong> The data pools battery-electric and plug-in hybrid cars, measures new sales rather than cars on the road, and is revised by the IEA between releases.</li>
+    <li><strong>One benchmark.</strong> The naive trend is deliberately simple. Models with policy variables, or a Bass diffusion model, were not tested here.</li>
+  </ul>
+
+  <h2><span class="num">8</span>Reproduce it</h2>
+  <p>All code and data are in the <a href="https://github.com/deeeeppockets/ev-adoption-scurve">GitHub repository</a>. The figures above are regenerated by:</p>
+  <pre><code>pip install -r requirements.txt
+python src/run_all.py</code></pre>
+  <p>Fitting uses <code>scipy.optimize.curve_fit</code> (least squares) with \(K\) bounded between the highest share observed and 100%. Full method details, PDF figures and result tables are in the repository's README, <code>figures/</code> and <code>results/</code>. The symbolic checks of the derivation and stability analysis (with <code>sympy</code>) are in <code>results/ode_checks.txt</code>.</p>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    Bonus project for Advanced Mathematics for Business and Technology, VUB, 2026. Data: International Energy Agency, Global EV Outlook, via Our World in Data (CC BY). Map borders: Natural Earth.
+  </div>
+</footer>
+</body>
+</html>

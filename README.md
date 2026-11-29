@@ -2,7 +2,7 @@
 
 **Bonus point project for Adv Math for B&T - VUB**
 
-**Website:** TBU when live
+**Website:** https://deeeeppockets.github.io/ev-adoption-scurve/
 
 ## Question
 
@@ -90,7 +90,31 @@ All of these steps are checked symbolically with `sympy` (`results/ode_checks.tx
 
 ## Main findings
 
-*To be written up with the website. Raw results are in `results/`.*
+**Short answer: the S-curve describes EV adoption well in hindsight, but it does not forecast it better than a straight line, and it does worst exactly when a forecast would be most useful: in the years just before take-off ends.**
+
+1. **In hindsight the logistic fits.** It beats the exponential ($\Delta\text{AIC} > 2$) in 33 of 49 countries: 32 of the 37 markets past their inflection, but only 1 of the 12 that have not reached it yet (Figure 1).
+2. **The ceiling $K$ is unknowable until the inflection has passed.** With data ending before $t_0$, the median $K$ estimate is off by 94 % and only 2 % of estimates land within ±20 % of the final value (197 fits). After $t_0$ the median error drops to 10 % and 62 % land within ±20 % (136 fits) (Figure 2).
+3. **As a forecaster, the S-curve loses to a straight line.** Across 294 three-year-ahead forecasts it was closer only 38 % of the time. It is worst 0–2 years before the inflection: median error 14.5 percentage points against 6.7 for the naive trend, winning only 30 % of forecasts. After the inflection it is about a coin flip (46 %, 37 forecasts) (Figure 3). The same pattern holds at 1- and 2-year horizons.
+4. **Geographically, the S-curve won the majority of forecasts in only 8 of 49 countries** (Brazil, Colombia, Denmark, Iceland, Japan, Romania, South Africa, Turkey), and exactly half in 9 more (Figure 4).
+5. **The data follows the logistic ODE on average, not year by year.** In the 22 markets past their inflection with a free ceiling, median yearly growth in every band of $x = P/K$ lies within 0.07 of the parabola $y = x(1-x)$ the ODE predicts (Figure 5b): growth rises, peaks around $P = K/2$ and falls to zero at $K$, the stable equilibrium. Individual years scatter widely ($R^2 = 0.52$ over 286 yearly changes), because policy shocks push growth up or down in ways the model does not contain.
+
+**Why it fails (the mathematics).** Well before the inflection, $e^{-r(t-t_0)} \gg 1$, so
+
+$$P(t) = \frac{K}{1 + e^{-r(t-t_0)}} \approx K e^{r(t - t_0)} = \left(K e^{-r t_0}\right) e^{rt}.$$
+
+The early curve is an exponential, and the data can only pin down the product $K e^{-r t_0}$, not $K$ and $t_0$ separately. A high ceiling reached late and a low ceiling reached early produce the same early data. Information about $K$ only arrives once the curve starts bending, at $P = K/2$ where $P'' = 0$. A forecast made before then is extrapolating a parameter the data does not contain.
+
+**Caveats.** Stage labels use $t_0$ from the full 2010–2025 data (hindsight). Only 37 three-year forecasts fall after the inflection. In 15 of the 37 "past inflection" markets (e.g. Germany, France, Italy) the fitted $K$ sits at the highest share observed: the curve flattened, but that may be a policy-driven plateau rather than true saturation.
+
+## Figures
+
+| Figure | Shows | Made by |
+|--------|-------|---------|
+| `figures/fig1_fits.pdf` | Logistic vs exponential fit for 9 markets | `src/analysis_fit.py` |
+| `figures/fig2_k_convergence.pdf` | $K$ estimate vs years relative to the inflection | `src/analysis_fit.py` |
+| `figures/fig3_forecast_by_stage.pdf` | Forecast error by adoption stage, S-curve vs naive | `src/analysis_forecast.py` |
+| `figures/fig4_win_rate_map.pdf` | Share of forecasts the S-curve won, by country | `src/make_map.py` |
+| `figures/fig5_ode.pdf` | Slope field (Norway) and phase plot of yearly growth against share | `src/analysis_theory.py` |
 
 ## Limitations
 
@@ -118,7 +142,8 @@ src/analysis_theory.py    analysis 3 -> fig5, results/ode_checks.txt, results/ph
 src/run_all.py            runs all four scripts in order
 results/                  analysis outputs (CSV)
 figures/                  exported figures (PDF)
-docs/                     website source (GitHub Pages)
+docs/index.html           website (served by GitHub Pages)
+docs/img/                 PNG copies of the figures for the website
 ```
 
 ## Reproduce
